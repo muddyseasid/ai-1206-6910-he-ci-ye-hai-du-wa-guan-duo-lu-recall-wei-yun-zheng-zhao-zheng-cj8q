@@ -100,6 +100,8 @@ class HeliumAuditLedgerService:
         releases = [e for e in entries if e.decision == "RELEASED"]
         quarantines = [e for e in entries if e.decision == "QUARANTINED"]
         allocations = [e for e in entries if e.decision == "ALLOCATED"]
+        dispatched = [e for e in entries if e.decision == "DISPATCHED"]
+        shortfalls = [e for e in entries if e.decision == "DISPATCH_SHORTFALL"]
         reason_hist: dict[str, int] = {}
         for item in quarantines:
             for code in item.reason_codes:
@@ -111,6 +113,8 @@ class HeliumAuditLedgerService:
             "release_count": len(releases),
             "quarantine_count": len(quarantines),
             "allocation_count": len(allocations),
+            "dispatched_count": len(dispatched),
+            "shortfall_count": len(shortfalls),
             "quarantine_reason_histogram": reason_hist,
         }
         self._summary_cache[cache_key] = dict(summary)
@@ -172,6 +176,10 @@ class HeliumAuditLedgerService:
             "releases": [e.to_dict() for e in entries if e.decision == "RELEASED"],
             "quarantined_orders": [e.to_dict() for e in entries if e.decision == "QUARANTINED"],
             "allocations": [e.to_dict() for e in entries if e.decision == "ALLOCATED"],
+            "dispatched": [e.to_dict() for e in entries if e.decision == "DISPATCHED"],
+            "dispatch_shortfalls": [
+                e.to_dict() for e in entries if e.decision == "DISPATCH_SHORTFALL"
+            ],
         }
         serialized = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)
         digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
@@ -200,4 +208,6 @@ class HeliumAuditLedgerService:
             policy_version=self.active_policy_version,
             sha256_digest=digest,
             cache_invalidations=self.cache_invalidations,
+            dispatched_count=summary_data.get("dispatched_count", 0),
+            shortfall_count=summary_data.get("shortfall_count", 0),
         )

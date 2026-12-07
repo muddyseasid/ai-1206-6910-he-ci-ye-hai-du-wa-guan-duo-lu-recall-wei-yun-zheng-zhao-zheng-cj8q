@@ -10,6 +10,14 @@ from helium_dewar_recall.cryo_depot_recall import CryoDepotRecallService, DewarV
 from helium_dewar_recall.db_wal import WalDatabase, utc_iso_now
 from helium_dewar_recall.dewar_eval_suite import DewarEvalSuiteService
 from helium_dewar_recall.dewar_req_lexer import DewarReqLexerService, ParsedDewarRequest
+from helium_dewar_recall.dispatch_manifest import (
+    DispatchCandidate,
+    DispatchManifestPlanner,
+    DispatchOrder,
+    LEDGER_DECISION_DISPATCHED,
+    LEDGER_DECISION_SHORTFALL,
+    new_batch_id,
+)
 from helium_dewar_recall.hazmat_permit_gate import GatePolicyConfig, HazmatPermitGateService
 from helium_dewar_recall.hazmat_policy_vault import HazmatPolicyVaultService, PolicyRulePayload
 from helium_dewar_recall.helium_audit_ledger import HeliumAuditLedgerService
@@ -43,6 +51,7 @@ class DewarRecallServiceBus:
         self.gate = HazmatPermitGateService()
         self.ranker = BoiloffIpsRankerService()
         self.allocator = VesselQuotaAllocService()
+        self.dispatch_planner = DispatchManifestPlanner()
         self.vault = HazmatPolicyVaultService(self.db)
         self.ledger = HeliumAuditLedgerService(self.db)
         self.evaluator = DewarEvalSuiteService()
@@ -100,6 +109,8 @@ class DewarRecallServiceBus:
         dispatch_plans: list[dict[str, Any]] = []
         demands_for_alloc: list[HospitalQuotaDemand] = []
         approved_pool_ids: set[str] = set()
+        settlement_orders: list[DispatchOrder] = []
+        settlement_candidates: dict[str, list[DispatchCandidate]] = {}
 
         for req in lexed.valid_requests:
             recall_res = self.recall.retrieve(req, fleet_specs, top_k=top_k, fusion_mode=fusion_mode)
@@ -165,6 +176,71 @@ class DewarRecallServiceBus:
                     },
                 )
 
+            # 组装“本单自己的”排序候选池：精排通过者带名次与分数；
+            # 被本单 gate 拦截者（含接口不符）以 eligible=False 留痕，
+            # 后续调度规划器绝不会把别单核验通过的罐拿来冲抵本单缺口。
+            quarantined_by_id = {q.dewar_id: q for q in gate_summary.quarantined}
+            rank_by_id = {r_item.dewar_id: r_item for r_item in rank_out.ranked_items}
+            settlement_rows: list[DispatchCandidate] = []
+            for cand in recall_res.candidates:
+                vessel = cand.vessel
+                r_item = rank_by_id.get(cand.dewar_id)
+                dec = approved_by_id.get(cand.dewar_id)
+                if r_item is not None and dec is not None:
+                    settlement_rows.append(
+                        DispatchCandidate(
+                            dewar_id=cand.dewar_id,
+                            rank_position=r_item.rank_position,
+                            depot_id=vessel.depot_id,
+                            region_code=vessel.region_code,
+                            connector_std=vessel.connector_std,
+                            volume_liters=vessel.volume_liters,
+                            distance_km=vessel.distance_km,
+                            score=r_item.debiased_score,
+                            daily_boiloff_pct=vessel.daily_boiloff_pct,
+                            purity_pct=vessel.purity_pct,
+                            permit_id=dec.active_permit_id,
+                            eligible=True,
+                            gate_passed=True,
+                        )
+                    )
+                else:
+                    q_dec = quarantined_by_id.get(cand.dewar_id)
+                    settlement_rows.append(
+                        DispatchCandidate(
+                            dewar_id=cand.dewar_id,
+                            rank_position=0,
+                            depot_id=vessel.depot_id,
+                            region_code=vessel.region_code,
+                            connector_std=vessel.connector_std,
+                            volume_liters=vessel.volume_liters,
+                            distance_km=vessel.distance_km,
+                            score=cand.fused_score,
+                            daily_boiloff_pct=vessel.daily_boiloff_pct,
+                            purity_pct=vessel.purity_pct,
+                            permit_id=q_dec.active_permit_id if q_dec is not None else "",
+                            eligible=False,
+                            gate_passed=False,
+                            reasons=tuple(q_dec.isolation_reasons) if q_dec is not None else ("GATE_REJECTED",),
+                        )
+                    )
+            settlement_orders.append(
+                DispatchOrder(
+                    request_id=req.request_id,
+                    hospital_code=req.hospital_code,
+                    hospital_name=req.hospital_name,
+                    emergency_tier=req.emergency_tier,
+                    target_depot_id=req.target_depot_id,
+                    region_code=req.region_code,
+                    requested_vessels=req.requested_vessels,
+                    batch_index=len(settlement_orders),
+                    connector_std=req.connector_std,
+                    volume_liters=req.volume_liters,
+                    notes=req.notes,
+                )
+            )
+            settlement_candidates[req.request_id] = settlement_rows
+
             affinity = 1.2 if any(c.vessel.depot_id == req.target_depot_id and c.dewar_id in approved_by_id for c in recall_res.candidates) else 0.85
             demands_for_alloc.append(
                 HospitalQuotaDemand(
@@ -199,7 +275,83 @@ class DewarRecallServiceBus:
                 metadata=row.to_dict(),
             )
 
+        # ------------------------------------------------------------------
+        # 调度单实派结算：把各单多路召回并融合后的候选池落到“具体罐号”，
+        # 全局唯一领罐、争罐仲裁、跨仓调剂、逐单缺口与同院分单结算。
+        # ------------------------------------------------------------------
+        manifest = self.dispatch_planner.plan(
+            settlement_orders,
+            settlement_candidates,
+            batch_id=new_batch_id(eval_utc),
+            check_utc=eval_utc,
+            config_hash=active_policy.config_hash,
+        )
+        for sheet in manifest.sheets:
+            for tank in sheet.assigned:
+                reason_codes = [tank.decision_code, "ACTUAL_TANK_DISPATCH"]
+                if tank.cross_depot:
+                    reason_codes.append("CROSS_DEPOT_TRANSFER")
+                self.ledger.record_decision(
+                    request_id=sheet.request_id,
+                    hospital_id=sheet.hospital_code,
+                    dewar_id=tank.dewar_id,
+                    decision=LEDGER_DECISION_DISPATCHED,
+                    reason_codes=tuple(dict.fromkeys(reason_codes)),
+                    boiloff_pct=tank.daily_boiloff_pct,
+                    permit_id=tank.permit_id,
+                    config_hash=active_policy.config_hash,
+                    metadata={
+                        "stage": "dispatch_manifest",
+                        "batch_id": manifest.batch_id,
+                        "assignment_seq": tank.assignment_seq,
+                        "rank_position": tank.rank_position,
+                        "debiased_score": round(tank.score, 6),
+                        "depot_id": tank.depot_id,
+                        "cross_depot": tank.cross_depot,
+                        "decision_code": tank.decision_code,
+                        "contest_id": tank.contest_id,
+                        "hospital_name": sheet.order.hospital_name,
+                        "emergency_tier": sheet.order.emergency_tier,
+                        "requested_vessels": sheet.requested_vessels,
+                        "shortfall_vessels": sheet.shortfall_vessels,
+                    },
+                )
+            if sheet.shortfall_vessels > 0:
+                self.ledger.record_decision(
+                    request_id=sheet.request_id,
+                    hospital_id=sheet.hospital_code,
+                    dewar_id="NONE",
+                    decision=LEDGER_DECISION_SHORTFALL,
+                    reason_codes=("DISPATCH_GAP",),
+                    boiloff_pct=0.0,
+                    permit_id="",
+                    config_hash=active_policy.config_hash,
+                    metadata={
+                        "stage": "dispatch_manifest",
+                        "batch_id": manifest.batch_id,
+                        "requested_vessels": sheet.requested_vessels,
+                        "assigned_count": sheet.assigned_count,
+                        "shortfall_vessels": sheet.shortfall_vessels,
+                        "eligible_candidate_count": sheet.eligible_candidate_count,
+                        "fulfillment_status": sheet.fulfillment_status,
+                    },
+                )
+
+        chain_check = self.ledger.verify_hash_chain()
+        batch_dispatch_entries = [
+            entry
+            for entry in self.ledger.list_entries(LEDGER_DECISION_DISPATCHED)
+            if entry.metadata.get("batch_id") == manifest.batch_id
+        ]
+        reconciliation = self.dispatch_planner.reconcile_ledger(
+            manifest,
+            batch_dispatch_entries,
+            batch_id=manifest.batch_id,
+            hash_chain_valid=chain_check.valid,
+        )
+
         export_info = self.ledger.export_atomic_json(export_path).to_dict() if export_path else None
+        manifest_dict = manifest.to_dict()
         return {
             "policy_version": active_policy.version,
             "config_hash": active_policy.config_hash,
@@ -212,9 +364,39 @@ class DewarRecallServiceBus:
             },
             "dispatch_plans": dispatch_plans,
             "quota_allocation": quota_result.to_dict(),
+            "dispatch_sheet": manifest_dict,
+            "dispatch_manifest": manifest_dict,
+            "dispatch_settlement": manifest_dict,
+            "dispatch_orders": manifest_dict["orders"],
+            "ledger_reconciliation": reconciliation.to_dict(),
+            "reconciliation": reconciliation.to_dict(),
+            "reconcile": reconciliation.to_dict(),
             "ledger_summary": self.ledger.build_summary(),
-            "hash_chain_verification": self.ledger.verify_hash_chain().to_dict(),
+            "hash_chain_verification": chain_check.to_dict(),
             "export_summary": export_info,
+        }
+
+    def build_dispatch_sheet(
+        self,
+        raw_requests: Sequence[Mapping[str, Any]],
+        raw_fleet: Sequence[Mapping[str, Any]] | None = None,
+        check_utc: str | None = None,
+        top_k: int = 8,
+    ) -> dict[str, Any]:
+        """运行完整召回-核验-排序-实派结算，仅返回调度单与台账对账结果。"""
+        out = self.execute_dispatch(
+            raw_requests=raw_requests,
+            raw_fleet=raw_fleet,
+            check_utc=check_utc,
+            top_k=top_k,
+        )
+        return {
+            "policy_version": out["policy_version"],
+            "config_hash": out["config_hash"],
+            "check_utc": out["check_utc"],
+            "dispatch_sheet": out["dispatch_sheet"],
+            "ledger_reconciliation": out["ledger_reconciliation"],
+            "hash_chain_verification": out["hash_chain_verification"],
         }
 
     def publish_policy_update(
@@ -287,3 +469,20 @@ class DewarRecallServiceBus:
         eval_out = self.evaluator.evaluate_suite(eval_cases, k=5).to_dict()
         dispatch_out["offline_eval_edge"] = eval_out
         return dispatch_out
+
+    def run_contention_scenario(self, export_path: str | Path | None = None) -> dict[str, Any]:
+        """运行“争罐仲裁 + 跨仓调剂 + 接口隔离 + 同院分单”专项调度批次。"""
+        root = _project_root()
+        contention_req = self._load_json(
+            root / "sample_data/dispatch_contention_requests.json", default=[]
+        )
+        contention_fleet = self._load_json(
+            root / "sample_data/dispatch_contention_fleet.json", default=[]
+        )
+        return self.execute_dispatch(
+            raw_requests=contention_req,
+            raw_fleet=contention_fleet,
+            check_utc="2026-12-07T08:00:00Z",
+            top_k=20,
+            export_path=export_path,
+        )

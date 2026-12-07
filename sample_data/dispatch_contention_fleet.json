@@ -1,0 +1,272 @@
+[
+  {
+    "dewar_id": "DW-DISP-CGA-T01",
+    "depot_id": "DEPOT-HUB-EAST",
+    "region_code": "CN-EAST",
+    "volume_liters": 250.0,
+    "connector_std": "CGA-580",
+    "purity_pct": 99.9995,
+    "daily_boiloff_pct": 0.15,
+    "thermal_vector": [0.97, 0.95, 0.93, 0.96, 0.94],
+    "stock_tags": ["mri", "3.0t", "cga-580", "250l", "emergency", "near-hub", "low-boiloff"],
+    "historical_position": 1,
+    "exposure_count": 620,
+    "click_count": 210,
+    "distance_km": 7.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-01",
+        "carrier_id": "CAR-DISP-01",
+        "dewar_id": "DW-DISP-CGA-T01",
+        "hazard_class": "UN1963-HELIUM-REFRIGERATED",
+        "valid_from_utc": "2026-01-01T00:00:00Z",
+        "valid_until_utc": "2027-12-01T00:00:00Z",
+        "max_pressure_bar": 6.5,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  {
+    "dewar_id": "DW-DISP-CGA-E02",
+    "depot_id": "DEPOT-HUB-EAST",
+    "region_code": "CN-EAST",
+    "volume_liters": 260.0,
+    "connector_std": "CGA-580",
+    "purity_pct": 99.9995,
+    "daily_boiloff_pct": 0.22,
+    "thermal_vector": [0.92, 0.90, 0.89, 0.91, 0.90],
+    "stock_tags": ["mri", "3.0t", "cga-580", "250l", "east-hub", "low-boiloff"],
+    "historical_position": 4,
+    "exposure_count": 260,
+    "click_count": 70,
+    "distance_km": 16.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-02",
+        "carrier_id": "CAR-DISP-01",
+        "dewar_id": "DW-DISP-CGA-E02",
+        "hazard_class": "UN1963-HELIUM-REFRIGERATED",
+        "valid_from_utc": "2026-01-01T00:00:00Z",
+        "valid_until_utc": "2027-12-01T00:00:00Z",
+        "max_pressure_bar": 6.5,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  {
+    "dewar_id": "DW-DISP-CGA-E03",
+    "depot_id": "DEPOT-NORTH-09",
+    "region_code": "CN-NORTH",
+    "volume_liters": 270.0,
+    "connector_std": "CGA-580",
+    "purity_pct": 99.9999,
+    "daily_boiloff_pct": 0.14,
+    "thermal_vector": [0.98, 0.97, 0.96, 0.97, 0.98],
+    "stock_tags": ["mri", "3.0t", "cga-580", "250l", "north-reserve", "ultra-pure", "zero-boiloff"],
+    "historical_position": 3,
+    "exposure_count": 180,
+    "click_count": 60,
+    "distance_km": 240.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-03",
+        "carrier_id": "CAR-DISP-02",
+        "dewar_id": "DW-DISP-CGA-E03",
+        "hazard_class": "UN1963-HELIUM-REFRIGERATED",
+        "valid_from_utc": "2026-01-01T00:00:00Z",
+        "valid_until_utc": "2027-12-01T00:00:00Z",
+        "max_pressure_bar": 7.0,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  {
+    "dewar_id": "DW-DISP-CGA-S05",
+    "depot_id": "DEPOT-SOUTH-03",
+    "region_code": "CN-EAST",
+    "volume_liters": 300.0,
+    "connector_std": "CGA-580",
+    "purity_pct": 99.999,
+    "daily_boiloff_pct": 0.4,
+    "thermal_vector": [0.7, 0.68, 0.66, 0.72, 0.69],
+    "stock_tags": ["mri", "cga-580", "300l", "south-depot", "aging-jacket"],
+    "historical_position": 22,
+    "exposure_count": 90,
+    "click_count": 8,
+    "distance_km": 11.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-04",
+        "carrier_id": "CAR-DISP-03",
+        "dewar_id": "DW-DISP-CGA-S05",
+        "hazard_class": "CLASS-2.2-NONFLAMMABLE-CRYO",
+        "valid_from_utc": "2026-01-01T00:00:00Z",
+        "valid_until_utc": "2027-12-01T00:00:00Z",
+        "max_pressure_bar": 6.0,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  {
+    "dewar_id": "DW-DISP-CGA-S06",
+    "depot_id": "DEPOT-SOUTH-03",
+    "region_code": "CN-EAST",
+    "volume_liters": 280.0,
+    "connector_std": "CGA-580",
+    "purity_pct": 99.9995,
+    "daily_boiloff_pct": 0.42,
+    "thermal_vector": [0.66, 0.64, 0.63, 0.68, 0.65],
+    "stock_tags": ["mri", "cga-580", "250l", "south-depot", "aging-jacket"],
+    "historical_position": 28,
+    "exposure_count": 70,
+    "click_count": 5,
+    "distance_km": 18.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-05",
+        "carrier_id": "CAR-DISP-03",
+        "dewar_id": "DW-DISP-CGA-S06",
+        "hazard_class": "CLASS-2.2-NONFLAMMABLE-CRYO",
+        "valid_from_utc": "2026-01-01T00:00:00Z",
+        "valid_until_utc": "2027-12-01T00:00:00Z",
+        "max_pressure_bar": 6.0,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  {
+    "dewar_id": "DW-DISP-KF25-K1",
+    "depot_id": "DEPOT-EAST-01",
+    "region_code": "CN-EAST",
+    "volume_liters": 100.0,
+    "connector_std": "KF-25",
+    "purity_pct": 99.999,
+    "daily_boiloff_pct": 0.17,
+    "thermal_vector": [0.95, 0.93, 0.92, 0.94, 0.93],
+    "stock_tags": ["mri", "1.5t", "kf-25", "100l", "portable", "east-hub"],
+    "historical_position": 2,
+    "exposure_count": 300,
+    "click_count": 90,
+    "distance_km": 9.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-06",
+        "carrier_id": "CAR-SH-02",
+        "dewar_id": "DW-DISP-KF25-K1",
+        "hazard_class": "CLASS-2.2-NONFLAMMABLE-CRYO",
+        "valid_from_utc": "2026-04-01T00:00:00Z",
+        "valid_until_utc": "2027-04-01T00:00:00Z",
+        "max_pressure_bar": 5.5,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  {
+    "dewar_id": "DW-DISP-KF25-K2",
+    "depot_id": "DEPOT-EAST-01",
+    "region_code": "CN-EAST",
+    "volume_liters": 140.0,
+    "connector_std": "KF-25",
+    "purity_pct": 99.999,
+    "daily_boiloff_pct": 0.2,
+    "thermal_vector": [0.9, 0.88, 0.87, 0.89, 0.88],
+    "stock_tags": ["mri", "kf-25", "150l", "east-hub"],
+    "historical_position": 8,
+    "exposure_count": 120,
+    "click_count": 20,
+    "distance_km": 14.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-07",
+        "carrier_id": "CAR-SH-02",
+        "dewar_id": "DW-DISP-KF25-K2",
+        "hazard_class": "CLASS-2.2-NONFLAMMABLE-CRYO",
+        "valid_from_utc": "2026-04-01T00:00:00Z",
+        "valid_until_utc": "2027-04-01T00:00:00Z",
+        "max_pressure_bar": 5.5,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  {
+    "dewar_id": "DW-DISP-KF25-K3",
+    "depot_id": "DEPOT-WEST-07",
+    "region_code": "CN-WEST",
+    "volume_liters": 100.0,
+    "connector_std": "KF-25",
+    "purity_pct": 99.9995,
+    "daily_boiloff_pct": 0.19,
+    "thermal_vector": [0.93, 0.91, 0.9, 0.92, 0.91],
+    "stock_tags": ["mri", "1.5t", "kf-25", "100l", "west-reserve"],
+    "historical_position": 6,
+    "exposure_count": 150,
+    "click_count": 35,
+    "distance_km": 320.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-08",
+        "carrier_id": "CAR-WEST-05",
+        "dewar_id": "DW-DISP-KF25-K3",
+        "hazard_class": "UN1963-HELIUM-REFRIGERATED",
+        "valid_from_utc": "2026-02-01T00:00:00Z",
+        "valid_until_utc": "2027-02-01T00:00:00Z",
+        "max_pressure_bar": 6.5,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  {
+    "dewar_id": "DW-DISP-KF40-M1",
+    "depot_id": "DEPOT-EAST-02",
+    "region_code": "CN-EAST",
+    "volume_liters": 500.0,
+    "connector_std": "KF-40",
+    "purity_pct": 99.9999,
+    "daily_boiloff_pct": 0.12,
+    "thermal_vector": [0.99, 0.98, 0.97, 0.98, 0.99],
+    "stock_tags": ["mri", "3.0t", "kf-40", "500l", "ultra-pure", "nj-hub", "zero-boiloff"],
+    "historical_position": 1,
+    "exposure_count": 400,
+    "click_count": 150,
+    "distance_km": 18.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-09",
+        "carrier_id": "CAR-NJ-04",
+        "dewar_id": "DW-DISP-KF40-M1",
+        "hazard_class": "UN1963-HELIUM-REFRIGERATED",
+        "valid_from_utc": "2026-03-01T00:00:00Z",
+        "valid_until_utc": "2027-03-01T00:00:00Z",
+        "max_pressure_bar": 7.0,
+        "status": "ACTIVE"
+      }
+    ]
+  },
+  {
+    "dewar_id": "DW-DISP-KF40-M2",
+    "depot_id": "DEPOT-SOUTH-03",
+    "region_code": "CN-EAST",
+    "volume_liters": 500.0,
+    "connector_std": "KF-40",
+    "purity_pct": 99.999,
+    "daily_boiloff_pct": 0.31,
+    "thermal_vector": [0.82, 0.8, 0.79, 0.83, 0.81],
+    "stock_tags": ["mri", "3.0t", "kf-40", "500l", "south-depot"],
+    "historical_position": 18,
+    "exposure_count": 60,
+    "click_count": 12,
+    "distance_km": 175.0,
+    "permits": [
+      {
+        "permit_id": "HZ-DISP-10",
+        "carrier_id": "CAR-DISP-03",
+        "dewar_id": "DW-DISP-KF40-M2",
+        "hazard_class": "CLASS-2.2-NONFLAMMABLE-CRYO",
+        "valid_from_utc": "2026-01-01T00:00:00Z",
+        "valid_until_utc": "2027-12-01T00:00:00Z",
+        "max_pressure_bar": 6.0,
+        "status": "ACTIVE"
+      }
+    ]
+  }
+]

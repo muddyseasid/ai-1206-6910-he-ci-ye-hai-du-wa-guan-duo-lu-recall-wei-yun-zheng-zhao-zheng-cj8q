@@ -32,6 +32,16 @@ def _build_parser() -> argparse.ArgumentParser:
     deg_p = sub.add_parser("degraded", help="Run dirty-data and isolation demonstration")
     deg_p.add_argument("--export-path", default=None)
 
+    disp_p = sub.add_parser(
+        "dispatch",
+        help="Run per-order dispatch sheet with actual tank IDs, gaps, contention arbitration and ledger reconciliation",
+    )
+    disp_p.add_argument("--requests", default=None, help="JSON file with raw dispatch requests (default: contention scenario)")
+    disp_p.add_argument("--fleet", default=None, help="JSON file with dewar fleet (default: contention scenario fleet)")
+    disp_p.add_argument("--check-utc", default=None, help="Evaluation timestamp (ISO-8601 UTC)")
+    disp_p.add_argument("--top-k", type=int, default=20)
+    disp_p.add_argument("--export-path", default=None)
+
     parse_p = sub.add_parser("parse-req", help="Parse and normalize dewar request JSON file")
     parse_p.add_argument("--input", required=True)
 
@@ -76,6 +86,26 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "degraded":
         out = bus.run_degraded_scenario(export_path=args.export_path)
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "dispatch":
+        if args.requests:
+            raw_requests = json.loads(Path(args.requests).read_text(encoding="utf-8-sig"))
+            requests_list = raw_requests if isinstance(raw_requests, list) else [raw_requests]
+            raw_fleet = None
+            if args.fleet:
+                fleet_data = json.loads(Path(args.fleet).read_text(encoding="utf-8-sig"))
+                raw_fleet = fleet_data if isinstance(fleet_data, list) else [fleet_data]
+            out = bus.execute_dispatch(
+                raw_requests=requests_list,
+                raw_fleet=raw_fleet,
+                check_utc=args.check_utc,
+                top_k=args.top_k,
+                export_path=args.export_path,
+            )
+        else:
+            out = bus.run_contention_scenario(export_path=args.export_path)
         print(json.dumps(out, ensure_ascii=False, indent=2))
         return 0
 

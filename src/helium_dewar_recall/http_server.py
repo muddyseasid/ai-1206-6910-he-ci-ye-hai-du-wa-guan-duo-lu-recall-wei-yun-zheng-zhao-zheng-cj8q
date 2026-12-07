@@ -22,6 +22,8 @@ ROUTE_MANIFEST: tuple[dict[str, str], ...] = (
     {"method": "GET", "path": "/api/ledger/entries", "summary": "Query hash-chained release and quarantine ledger"},
     {"method": "POST", "path": "/api/ledger/export", "summary": "Atomically export audit ledger JSON via os.replace"},
     {"method": "POST", "path": "/api/eval/benchmark", "summary": "Compute Recall@K, MRR, and quarantine F1"},
+    {"method": "POST", "path": "/api/dispatch/manifest", "summary": "Per-order dispatch sheet: actual tank IDs, gaps, contention arbitration, ledger reconciliation"},
+    {"method": "POST", "path": "/api/dispatch/plan", "summary": "Alias of /api/dispatch/manifest"},
     {"method": "POST", "path": "/api/pipeline/dispatch", "summary": "Execute full multi-stage dewar dispatch pipeline"},
 )
 
@@ -175,6 +177,30 @@ class DewarHttpRequestHandler(BaseHTTPRequestHandler):
                 k = int(body.get("k", 5))
                 report = self.bus.evaluator.evaluate_suite(cases, k=k)
                 self._send_json(HTTPStatus.OK, report.to_dict())
+                return
+
+            if path in ("/api/dispatch/manifest", "/api/dispatch/plan"):
+                out = self.bus.execute_dispatch(
+                    raw_requests=body.get("requests", []),
+                    raw_fleet=body.get("fleet"),
+                    check_utc=body.get("check_utc"),
+                    top_k=int(body.get("top_k", 20)),
+                    fusion_mode=str(body.get("fusion_mode", "rrf")),
+                    total_supply=body.get("total_supply"),
+                    export_path=body.get("export_path"),
+                )
+                self._send_json(
+                    HTTPStatus.OK,
+                    {
+                        "policy_version": out["policy_version"],
+                        "config_hash": out["config_hash"],
+                        "check_utc": out["check_utc"],
+                        "dispatch_sheet": out["dispatch_sheet"],
+                        "ledger_reconciliation": out["ledger_reconciliation"],
+                        "hash_chain_verification": out["hash_chain_verification"],
+                        "export_summary": out["export_summary"],
+                    },
+                )
                 return
 
             if path == "/api/pipeline/dispatch":

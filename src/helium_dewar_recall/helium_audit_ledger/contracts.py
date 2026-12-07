@@ -82,6 +82,8 @@ class ExportSummary:
     policy_version: int
     sha256_digest: str
     cache_invalidations: int
+    dispatched_count: int = 0
+    shortfall_count: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -90,6 +92,8 @@ class ExportSummary:
             "release_count": self.release_count,
             "quarantine_count": self.quarantine_count,
             "allocation_count": self.allocation_count,
+            "dispatched_count": self.dispatched_count,
+            "shortfall_count": self.shortfall_count,
             "chain_valid": self.chain_valid,
             "config_hash": self.config_hash,
             "policy_version": self.policy_version,

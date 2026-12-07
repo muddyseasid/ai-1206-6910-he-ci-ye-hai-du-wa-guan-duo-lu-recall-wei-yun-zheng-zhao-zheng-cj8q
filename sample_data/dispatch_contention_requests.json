@@ -1,0 +1,80 @@
+[
+  {
+    "request_id": "REQ-DISP-CGA-EMERG",
+    "hospital_code": "01001",
+    "hospital_name": "市中心医院急诊影像中心",
+    "emergency_tier": 1,
+    "region_code": "CN-EAST",
+    "target_depot_id": "DEPOT-HUB-EAST",
+    "volume_raw": "250 L",
+    "connector_raw": "CGA-580",
+    "purity_raw": "5.5N",
+    "requested_vessels": 2,
+    "notes": "急诊两台3.0T磁体同时补液，优先领取本仓就近高排名CGA-580罐"
+  },
+  {
+    "request_id": "REQ-DISP-CGA-SOLE",
+    "hospital_code": "02002",
+    "hospital_name": "城南康复专科医院核磁室",
+    "emergency_tier": 2,
+    "region_code": "CN-EAST",
+    "target_depot_id": "DEPOT-SOUTH-03",
+    "volume_raw": "200 L",
+    "connector_raw": "CGA-580",
+    "purity_raw": "5N",
+    "requested_vessels": 1,
+    "notes": "该院200L配额下仅DW-DISP-CGA-T01(250L恰在±25%容差边界)可接；南方仓300L/280L均超容积容差"
+  },
+  {
+    "request_id": "REQ-DISP-KF25-EMERG",
+    "hospital_code": "03003",
+    "hospital_name": "临港急救分站",
+    "emergency_tier": 1,
+    "region_code": "CN-EAST",
+    "target_depot_id": "DEPOT-EAST-01",
+    "volume_raw": "100 L",
+    "connector_raw": "KF-25",
+    "purity_raw": "5N",
+    "requested_vessels": 1,
+    "notes": "急诊就近领取KF-25 100L罐K1"
+  },
+  {
+    "request_id": "REQ-DISP-KF25-GEN",
+    "hospital_code": "03004",
+    "hospital_name": "临港综合医院影像科",
+    "emergency_tier": 2,
+    "region_code": "CN-EAST",
+    "target_depot_id": "DEPOT-EAST-01",
+    "volume_raw": "100 L",
+    "connector_raw": "KF-25",
+    "purity_raw": "99.999%",
+    "requested_vessels": 1,
+    "notes": "与急救分站争K1；本仓K2为140L超容积容差，唯一替代K3在西部仓，触发跨仓调剂"
+  },
+  {
+    "request_id": "REQ-DISP-SAMEH-1",
+    "hospital_code": "04004",
+    "hospital_name": "钱塘急救医学中心",
+    "emergency_tier": 1,
+    "region_code": "CN-EAST",
+    "target_depot_id": "DEPOT-EAST-02",
+    "volume_raw": "0.5 m3",
+    "connector_raw": "NW40",
+    "purity_raw": "6N",
+    "requested_vessels": 1,
+    "notes": "同院第一张KF-40 500L订单，须按request_id独立结算"
+  },
+  {
+    "request_id": "REQ-DISP-SAMEH-2",
+    "hospital_code": "04004",
+    "hospital_name": "钱塘急救医学中心",
+    "emergency_tier": 2,
+    "region_code": "CN-EAST",
+    "target_depot_id": "DEPOT-EAST-02",
+    "volume_raw": "500 L",
+    "connector_raw": "KF-40",
+    "purity_raw": "5.5N",
+    "requested_vessels": 1,
+    "notes": "同院第二张KF-40订单，与单1争用M1，两张订单各自结算、各自落账"
+  }
+]

@@ -13,6 +13,7 @@
 | `hazmat_permit_gate` | UTC 半开窗 `[start, end)` 证照核验、重叠冲突检查与蒸发限运拦截 | `POST /api/gate/inspect` | `src/helium_dewar_recall/hazmat_permit_gate/` | `tests/test_hazmat_permit_gate.py` |
 | `boiloff_ips_ranker` | 有界 IPS 逆倾向纠偏、平移 LogSumExp 校准与批不变性评分 | `POST /api/rank/ips` | `src/helium_dewar_recall/boiloff_ips_ranker/` | `tests/test_boiloff_ips_ranker.py` |
 | `vessel_quota_alloc` | 急诊等级加权最大余额法供氦配额分配与总量守恒校验 | `POST /api/quota/allocate` | `src/helium_dewar_recall/vessel_quota_alloc/` | `tests/test_vessel_quota_alloc.py` |
+| `dispatch_manifest` | 逐单调度单实派罐号/缺口、原子领罐、争罐仲裁与跨仓调剂、台账实派对账 | `CLI dispatch` / `POST /api/dispatch/manifest` / `POST /api/pipeline/dispatch` | `src/helium_dewar_recall/dispatch_manifest/`（兼容门面 `dispatch.py`、`dispatch_settlement/`） | `tests/test_dispatch_manifest.py` |
 | `hazmat_policy_vault` | 危运策略换版、SQLite WAL `BEGIN IMMEDIATE` 乐观锁与 `config_hash` 失效广播 | `CLI publish-policy` / `POST /api/policy/publish` | `src/helium_dewar_recall/hazmat_policy_vault/` | `tests/test_hazmat_policy_vault.py` |
 | `helium_audit_ledger` | SHA-256 哈希链放行与隔离台账记录及 `os.replace` 原子 JSON 导出 | `CLI export-ledger` / `POST /api/ledger/export` | `src/helium_dewar_recall/helium_audit_ledger/` | `tests/test_helium_audit_ledger.py` |
 | `dewar_eval_suite` | Recall@K / Precision@K / MRR / 拦截 F1 离线评测与空切片安全聚合 | `CLI eval` / `POST /api/eval/benchmark` | `src/helium_dewar_recall/dewar_eval_suite/` | `tests/test_dewar_eval_suite.py` |
@@ -25,6 +26,7 @@
 | 极端蒸发率特征或超限 Logits 输入排序模型 | 直接求 `exp(x)` 引发上溢 `inf`/`nan` 或下溢全零 | 采用减局部极值平移 LogSumExp 与温度缩放，并对齐 80 位 `Decimal` 基线 | `src/helium_dewar_recall/boiloff_ips_ranker/service.py` | `tests/test_boiloff_ips_ranker.py::TestBoiloffIpsRanker::test_extreme_logits_shifted_logsumexp` |
 | 单条调度请求与带填充掩码批次推理对比 | 批内动态均值方差或填充槽位污染有效候选罐得分 | 推理阶段锁定预置参考均值/标准差，严格按 `valid_mask` 隔离无效槽位 | `src/helium_dewar_recall/boiloff_ips_ranker/service.py` | `tests/test_boiloff_ips_ranker.py::TestBoiloffIpsRanker::test_batch_invariance_with_masked_padding` |
 | 医院急诊补液总罐数整数配额分摊 | 各自四舍五入后总罐数超出或少于可用冷站库存 | 基于 `Decimal` 向下取整后按最大余额及急诊优先级分配余数并校验守恒 | `src/helium_dewar_recall/vessel_quota_alloc/service.py` | `tests/test_vessel_quota_alloc.py::TestVesselQuotaAlloc::test_largest_remainder_strict_conservation` |
+| 同批多单争同一只罐、接口跨单核验串用与同院多单合并 | 同罐被并发领走、接口不符罐借别单核验冲抵本单缺口、同院两单被合并结算 | 按 `request_id` 逐单保留本单 gate 排序池；`TankClaimRegistry` 锁内原子认领；争罐按“唯一可接替代证据 → 急诊等级 → 批次顺序”仲裁并记录跨仓改派；调度单/台账/对账全部以 `request_id+dewar_id` 为键 | `src/helium_dewar_recall/dispatch_manifest/service.py` | `tests/test_dispatch_manifest.py`（含 `test_sole_compatible_hospital_wins_contention_with_reroute`、`test_connector_mismatch_tank_cannot_offset_other_order_gap`、`test_same_hospital_two_orders_settle_separately`、`test_concurrent_claims_same_tank_have_single_owner`、样本全链路 `test_sample_contention_batch_full_narrative_and_ledger_reconcile`） |
 | 危运阈值并发换版与下游缓存同步 | 陈旧版本写覆盖新策略，或下游模块继续使用旧版阈值缓存 | SQLite WAL `BEGIN IMMEDIATE` 校验 `expected_version`，提交后用新 `config_hash` 广播失效 | `src/helium_dewar_recall/hazmat_policy_vault/service.py` | `tests/test_hazmat_policy_vault.py::TestHazmatPolicyVault::test_stale_version_rejected_and_hash_broadcast` |
 | 离线评测遇到空召回或无正样本真值查询 | 直接除以 `len(relevant)` 或 `2*tp+fp+fn` 触发除零中断 | 显式划分 `EVAL_OK` / `EMPTY_HITS` / `NO_RELEVANT_GT` / `EMPTY_BOTH` 并单独统计分母 | `src/helium_dewar_recall/dewar_eval_suite/service.py` | `tests/test_dewar_eval_suite.py::TestDewarEvalSuite::test_empty_hits_and_zero_positives_safe` |
 
@@ -32,6 +34,7 @@
 - **模块依赖有向无环**：8 个业务子包彼此保持物理目录隔离，仅经顶层 `service_bus.py` 编排或公开契约文件衔接，不出现循环导入或跨包穿透私有实现。
 - **版本单调与配置指纹一致**：策略版本号在 SQLite WAL 中严格单调递增，`config_hash` 一旦变更，仓储同时刷新 `module_cache_epoch` 并触发 `hazmat_permit_gate`、`boiloff_ips_ranker` 与 `helium_audit_ledger` 内存缓存失效。
 - **配额守恒与台账防篡改**：供氦分配总罐数严格等于可调拨供给上限与医院需求上限较小值；审计台账采用 SHA-256 前后哈希链与 `os.replace` 原子 JSON 落盘。
+- **调度实派唯一与逐单可对账**：同一 `batch_id` 内每只 `dewar_id` 至多归属一张订单（`TankClaimRegistry` 原子认领 + 批末双射自检）；每张调度单只允许实派通过**本单** gate 的候选，缺口逐单等于 `requested - assigned`；同院不同 `request_id` 独立成行；台账 `DISPATCHED` 记录按 `batch_id` 与调度单 `(request_id, dewar_id)` 集合逐对相等，对账 `balanced=true` 且哈希链有效。
 
 ## 5. 当前范围与运行边界
 - 纯 Python 3.11 标准库单机离线实现，不依赖外部向量数据库、消息中间件或联网装包。
